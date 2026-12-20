@@ -1,7 +1,7 @@
 ---
 name: d2browser-relay
 description: "Kendalikan d2browser di HP user (IP/perangkat asli user) lewat relay: buka URL, baca teks, tap, isi form, daftar/login tanpa kehilangan tab OTP."
-version: 1.1.0
+version: 1.1.1
 platforms: [linux]
 metadata:
   hermes:
@@ -28,7 +28,12 @@ Satu perintah per panggilan, tunggu hasil sebelum perintah berikutnya (kotak rel
     python3 /data/.hermes/d2browser.py "switch <n>"
 
 Perintah lain: open <url> (MENGGANTI isi tab aktif), tapidx <n> (nomor dari
-taplist), tapxy <x> <y> (koordinat CSS px / pecahan 0-1), back, reload.
+taplist), tapxy <x> <y> (koordinat CSS px / pecahan 0-1), back, reload,
+dialog (lihat dialog JS terakhir), dialog ok [nilai] (jawab OK/prompt),
+dialog cancel (batalkan confirm/prompt), dialog clear (hapus catatan).
+Sesudah tap/input/enter yang mungkin memicu alert/confirm situs, cek `dialog`
+atau baris DIALOG di `info`; alert otomatis OK saat Remote ON, confirm/prompt
+menunggu jawaban dialog ok/cancel. Jangan biarkan dialog menggantung.
 `info` membalas: indeks tab aktif, judul, URL tab aktif, dan daftar semua tab
 `[indeks] judul`. Timeout bawaan 180 detik (HP bisa lambat bangun).
 

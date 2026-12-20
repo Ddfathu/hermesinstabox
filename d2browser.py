@@ -3,7 +3,7 @@
 Usage: d2browser.py "<perintah>" [timeout_detik]
 Perintah: info | open <url> | opennew <url> | text | taplist | tap <teks> |
   tapidx <n> | tapxy <x> <y> | inputlist | input <n> <nilai> | enter |
-  back | reload | switch <n>
+  back | reload | switch <n> | dialog | dialog ok [nilai] | dialog cancel | dialog clear
 Alamat relay dibaca dari /data/.hermes/d2browser-relay.txt (chmod 600, rahasia:
 jangan dicetak/ditulis ke file publik).
 
