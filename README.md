@@ -1,45 +1,47 @@
 # hermesinstabox
 
-Complete setup scripts to run **Hermes Agent** on an **InstaBox** machine
-(Debian, `/data` persistent volume), including:
+Script setup lengkap buat jalanin **Hermes Agent** di mesin **InstaBox**
+(Debian, volume persisten `/data`), isinya:
 
-- **Hermes Agent** installer (Python 3.14 via `uv`)
-- **Chromium browser** installer/verifier for Hermes browser tools
-- **APK build toolchain** installer (JDK check, Kotlin, Gradle, Android SDK)
-- **d2browser relay skill** so Hermes can drive the d2browser app on your
-  own Android phone (relay address is a secret — placeholder only here)
-- Supervisor script with health endpoint, and an APK smoke-build proof
+- Installer **Hermes Agent** (Python 3.14 lewat `uv`)
+- Installer/pemeriksa **browser Chromium** buat tool browser Hermes
+- Installer **toolchain build APK** (cek JDK, Kotlin, Gradle, Android SDK)
+- **Skill relay d2browser** biar Hermes bisa ngendaliin aplikasi d2browser
+  di HP Android lu sendiri (alamat relay itu rahasia — di sini cuma contoh)
+- Script supervisor dengan endpoint health, plus bukti build APK smoke test
 
-No secrets, tokens, API keys, or relay addresses are included in this repo.
-All credentials live only on your machine (`/data/.hermes/.env`, chmod 600).
+Repo ini nggak berisi secret, token, API key, atau alamat relay apa pun.
+Semua kredensial cuma tinggal di mesin lu (`/data/.hermes/.env`, chmod 600).
 
-## Requirements
+## Syaratnya
 
-- InstaBox machine (tested: 4 vCPU / 8 GB RAM / 20 GB disk, Debian 13,
-  agent-browser template). Other Debian/Ubuntu boxes with a writable `/data`
-  should work with minor path changes.
-- Tools already on the box: `git`, `curl`, `unzip`, `python3`, `uv`,
-  JDK 21 (`java`/`javac`). The agent-browser template already ships Chromium;
-  `install-browser.sh` installs it via apt if missing.
-- Free-plan behaviour to expect: idle auto-pause (~30 min), max run time
-  starting ~120 min and growing up to ~480 min, then a short cooldown.
-  Pause/cooldown does **not** erase disk data — Hermes, memory, browser and
-  toolchain survive; only deleting/recreating the machine wipes them.
+- Mesin InstaBox (sudah dites: 4 vCPU / RAM 8 GB / disk 20 GB, Debian 13,
+  template agent-browser). Mesin Debian/Ubuntu lain yang `/data`-nya bisa
+  ditulis harusnya juga jalan, paling ubah path dikit.
+- Tool yang sudah ada di mesin: `git`, `curl`, `unzip`, `python3`, `uv`,
+  JDK 21 (`java`/`javac`). Template agent-browser sudah bawa Chromium;
+  kalau belum ada, `install-browser.sh` yang install lewat apt.
+- Perilaku plan Free yang perlu lu tahu: idle sekitar 30 menit bakal
+  auto-pause, waktu jalan maksimal mulai sekitar 120 menit dan tumbuh
+  sampai sekitar 480 menit, habis itu cooldown sebentar.
+  Pause/cooldown **nggak** menghapus data disk — Hermes, ingatannya,
+  browser, dan toolchain tetap aman; yang menghapus cuma kalau mesinnya
+  dihapus/dibikin ulang.
 
-## Layout on the machine
+## Isi folder di mesin
 
-| Path | What |
+| Path | Isinya |
 |---|---|
-| `/data/hermes-agent` | Hermes Agent source (cloned by installer) |
-| `/data/hermes-venv` | Python 3.14 venv with Hermes installed |
-| `/data/.hermes` | `HERMES_HOME`: config, `.env`, skills, memory |
+| `/data/hermes-agent` | Source Hermes Agent (di-clone installer) |
+| `/data/hermes-venv` | Venv Python 3.14 tempat Hermes terinstall |
+| `/data/.hermes` | `HERMES_HOME`: config, `.env`, skill, ingatan |
 | `/data/toolchain` | Kotlin, Gradle, Android SDK |
-| `/data/work` | Working directory for builds/tasks |
-| `/data/home` | `HOME` used by the scripts |
+| `/data/work` | Folder kerja buat build/tugas |
+| `/data/home` | `HOME` yang dipakai script |
 
-## Install
+## Cara install
 
-Clone this repo onto the machine, then run the all-in-one setup:
+Clone repo ini ke mesin, terus jalanin setup all-in-one-nya:
 
 ```bash
 git clone https://github.com/Ddfathu/hermesinstabox.git
@@ -47,88 +49,88 @@ cd hermesinstabox
 bash setup-all.sh
 ```
 
-`setup-all.sh` runs, in order:
+`setup-all.sh` jalanin ini berurutan:
 
-1. `install-browser.sh` — finds Chromium (`chromium`, `chromium-browser`,
-   `google-chrome`) or installs it with apt, symlinks it to
-   `~/.local/bin/chromium`, writes `~/.browser-env.sh`
-   (`CHROME_BIN`/`CHROMIUM_PATH`), and verifies headless mode against
+1. `install-browser.sh` — nyari Chromium (`chromium`, `chromium-browser`,
+   `google-chrome`) atau install pakai apt, bikin symlink ke
+   `~/.local/bin/chromium`, nulis `~/.browser-env.sh`
+   (`CHROME_BIN`/`CHROMIUM_PATH`), dan ngetes mode headless ke
    `https://example.com`.
-2. `install-hermes.sh` — clones NousResearch `hermes-agent` to
-   `/data/hermes-agent`, installs Python 3.14 with `uv`, creates
-   `/data/hermes-venv`, installs `hermes-agent[all]`, links `hermes` into
-   `~/.local/bin`, verifies browser presence, then runs the APK toolchain
-   installer if it sits in the same folder.
-3. `install-apk-tools.sh` — downloads into `/data/toolchain`:
-   Kotlin compiler **2.0.21**, Gradle **8.7**, Android command-line tools,
+2. `install-hermes.sh` — clone `hermes-agent` dari NousResearch ke
+   `/data/hermes-agent`, install Python 3.14 pakai `uv`, bikin
+   `/data/hermes-venv`, install `hermes-agent[all]`, link `hermes` ke
+   `~/.local/bin`, ngecek browser ada, terus jalanin installer toolchain
+   APK kalau file-nya ada di folder yang sama.
+3. `install-apk-tools.sh` — download ke `/data/toolchain`:
+   compiler Kotlin **2.0.21**, Gradle **8.7**, Android command-line tools,
    SDK **platform android-34**, **build-tools 34.0.0**, **platform-tools**.
-   Symlinks `kotlinc`, `gradle`, `sdkmanager`, `adb`, `aapt2`, `d8`,
-   `apksigner`, `zipalign` into `~/.local/bin` and writes
+   Bikin symlink `kotlinc`, `gradle`, `sdkmanager`, `adb`, `aapt2`, `d8`,
+   `apksigner`, `zipalign` ke `~/.local/bin` dan nulis
    `~/.android-env.sh` (`ANDROID_HOME`, `ANDROID_SDK_ROOT`,
-   `GRADLE_USER_HOME=/data/.gradle`, PATH), sourced from `~/.bashrc`.
-4. `install-d2browser-skill.sh` — copies the skill to
-   `/data/.hermes/skills/productivity/d2browser-relay/SKILL.md` and
-   `d2browser.py` to `/data/.hermes/d2browser.py` (chmod 600). If no relay
-   file exists it creates a **placeholder**
-   `/data/.hermes/d2browser-relay.txt` — see below.
+   `GRADLE_USER_HOME=/data/.gradle`, PATH), yang di-source dari `~/.bashrc`.
+4. `install-d2browser-skill.sh` — nyalin skill ke
+   `/data/.hermes/skills/productivity/d2browser-relay/SKILL.md` dan
+   `d2browser.py` ke `/data/.hermes/d2browser.py` (chmod 600). Kalau file
+   relay belum ada, dia bikin **placeholder**
+   `/data/.hermes/d2browser-relay.txt` — lihat penjelasan di bawah.
 
-Each installer is idempotent: re-running skips already-installed pieces
-(Kotlin/Gradle/SDK downloads, existing venv, existing relay file).
+Semua installer aman dijalanin ulang: yang sudah terinstall bakal dilewati
+(download Kotlin/Gradle/SDK, venv yang sudah ada, file relay yang sudah ada).
 
-## Configure (secrets stay on the machine)
+## Konfigurasi (secret tetap di mesin)
 
-### Brain / model + gateway tokens
+### Otak/model + token gateway
 
 ```bash
 cp .env.example /data/.hermes/.env
 chmod 600 /data/.hermes/.env
-# edit /data/.hermes/.env and fill in your own values
+# edit /data/.hermes/.env dan isi pakai nilai punya lu sendiri
 ```
 
-`.env.example` contains placeholders only: brain base URL / API key / model,
-optional Gemini key, optional Telegram bot token + allowed user IDs.
-Point Hermes' config at your provider/model and set the browser path, e.g.:
+`.env.example` isinya cuma placeholder: base URL otak / API key / model,
+key Gemini opsional, token bot Telegram opsional + ID user yang diizinkan.
+Arahkan config Hermes ke provider/model lu dan set path browser-nya, contoh:
 
 ```yaml
 browser:
   executable_path: /usr/bin/chromium
 ```
 
-### d2browser relay (optional)
+### Relay d2browser (opsional)
 
-The relay address is effectively a password for your phone browser.
-This repo ships only a placeholder. On the machine:
+Alamat relay itu ibarat password buat browser HP lu.
+Repo ini cuma bawa placeholder. Di mesin:
 
 ```bash
-# edit the placeholder, replace base= with YOUR relay address
+# edit placeholder-nya, ganti base= pakai alamat relay PUNYA LU
 nano /data/.hermes/d2browser-relay.txt
 chmod 600 /data/.hermes/d2browser-relay.txt
 ```
 
-Never commit, paste, or share that file. `.gitignore` already excludes it,
-along with `.env`, keystores, and token/secret files.
+Jangan pernah commit, paste, atau share file itu. `.gitignore` sudah
+mengecualikannya, bareng `.env`, keystore, dan file token/secret.
 
-## Run
+## Cara jalanin
 
 ```bash
 bash run-hermes.sh
 ```
 
-`run-hermes.sh` sets `HOME=/data/home`, `HERMES_HOME=/data/.hermes`, the
-Android toolchain PATH, and `CHROME_BIN`/`CHROMIUM_PATH`, starts a tiny
-health endpoint on `:8080` (`GET /health` → `{"ok":true,...}` — useful for
-an external pinger, since inbound requests count as InstaBox activity and
-wake an idle-paused machine), then runs `hermes gateway run` in a
-supervisor loop that restarts it 5 s after any exit.
+`run-hermes.sh` set `HOME=/data/home`, `HERMES_HOME=/data/.hermes`, PATH
+toolchain Android, dan `CHROME_BIN`/`CHROMIUM_PATH`, nyalain endpoint
+health kecil di `:8080` (`GET /health` → `{"ok":true,...}` — berguna buat
+pinger eksternal, karena request masuk dihitung aktivitas InstaBox dan
+bangunin mesin yang lagi pause idle), terus jalanin `hermes gateway run`
+dalam loop supervisor yang restart sendiri 5 detik sesudah mati.
 
-## Usage
+## Cara pakai
 
 ### Chat / gateway
 
-With a Telegram bot token in `.env`, message your bot and Hermes answers
-with full terminal, browser, and file tools on the machine. Keep the
-allowlist limited to your own user ID — anyone who can message the bot can
-run commands on the box.
+Kalau token bot Telegram sudah di `.env`, chat bot lu dan Hermes bakal
+jawab dengan tool terminal, browser, dan file penuh di mesin itu. Allowlist
+batasi cuma ID lu sendiri — siapa pun yang bisa chat bot-nya bisa jalanin
+perintah di mesin.
 
 ### Browser
 
@@ -136,68 +138,68 @@ run commands on the box.
 chromium --headless --no-sandbox --disable-gpu --dump-dom https://example.com
 ```
 
-Hermes' browser tool uses the same Chromium via `browser.executable_path`.
+Tool browser Hermes pakai Chromium yang sama lewat `browser.executable_path`.
 
-### Build an APK
+### Build APK
 
-Toolchain check + end-to-end proof (kotlinc → d8 → aapt2 → zipalign →
-apksigner, produces a signed smoke APK):
+Cek toolchain + bukti end-to-end (kotlinc → d8 → aapt2 → zipalign →
+apksigner, menghasilkan APK smoke yang sudah ditandatangani):
 
 ```bash
 source ~/.android-env.sh
 bash smoke-apk.sh
 ```
 
-Manual recipe for your own app: `kotlinc -include-runtime` → `d8 --lib
+Resep manual buat aplikasi lu sendiri: `kotlinc -include-runtime` → `d8 --lib
 android.jar` → `aapt2 link --min-sdk-version 26 --target-sdk-version 34`
-→ add `classes.dex` to the APK → `zipalign` → `apksigner sign/verify`.
-Gradle 8.7 is also available for normal Gradle projects.
-See `TOOLS-INSTABOX.md` for the note Hermes itself reads.
+→ masukkan `classes.dex` ke APK → `zipalign` → `apksigner sign/verify`.
+Gradle 8.7 juga tersedia buat project Gradle biasa.
+Lihat `TOOLS-INSTABOX.md` buat catatan yang dibaca Hermes sendiri.
 
-### Drive d2browser on your phone
+### Ngendaliin d2browser di HP
 
-Requirements: d2browser app open on the phone, **Remote ON**, app kept in
-the foreground while commands run. One command per call:
+Syaratnya: aplikasi d2browser kebuka di HP, **Remote ON**, aplikasi tetap
+di depan selama perintah jalan. Satu perintah per panggilan:
 
 ```bash
 python3 /data/.hermes/d2browser.py "info"
 python3 /data/.hermes/d2browser.py "opennew https://example.com"
 python3 /data/.hermes/d2browser.py "text"
 python3 /data/.hermes/d2browser.py "taplist"
-python3 /data/.hermes/d2browser.py "tap <element text>"
+python3 /data/.hermes/d2browser.py "tap <teks elemen>"
 python3 /data/.hermes/d2browser.py "inputlist"
-python3 /data/.hermes/d2browser.py "input <n> <value>"
+python3 /data/.hermes/d2browser.py "input <n> <nilai>"
 python3 /data/.hermes/d2browser.py "enter"
 ```
 
-Other commands: `open <url>`, `tapidx <n>`, `tapxy <x> <y>`, `back`,
-`reload`, `switch <n>`. Default timeout 180 s; if the phone UI was killed
-by the OS while the background service stayed alive (`ui=0` / "app not
-open" error), the script waits and resends until you bring d2browser to
-the front. Full rules are in `d2browser-relay/SKILL.md` — notably: never
-fill in the user's passwords through the relay, and never print the relay
-address.
+Perintah lain: `open <url>`, `tapidx <n>`, `tapxy <x> <y>`, `back`,
+`reload`, `switch <n>`. Timeout default 180 detik; kalau UI HP dibunuh OS
+sementara service latar tetap hidup (error `ui=0` / "aplikasi tidak
+terbuka"), script-nya nunggu dan kirim ulang sampai lu bawa d2browser ke
+depan. Aturan lengkapnya ada di `d2browser-relay/SKILL.md` — yang penting:
+jangan pernah isi password user lewat relay, dan jangan pernah cetak
+alamat relay-nya.
 
-## Files
+## File-file-nya
 
-| File | Purpose |
+| File | Gunanya |
 |---|---|
-| `setup-all.sh` | Run everything below in order |
-| `install-hermes.sh` | Hermes Agent + Python 3.14 venv |
-| `install-browser.sh` | Chromium install/verify + env |
-| `install-apk-tools.sh` | Kotlin/Gradle/Android SDK toolchain |
-| `install-d2browser-skill.sh` | d2browser skill + script + relay placeholder |
-| `d2browser.py` | Relay client (reads secret relay file on machine) |
-| `d2browser-relay/SKILL.md` | Hermes skill: commands, rules, diagnosis |
-| `run-hermes.sh` | Supervisor + `:8080/health` endpoint |
-| `smoke-apk.sh` | Signed-APK build proof |
-| `TOOLS-INSTABOX.md` | Toolchain note for Hermes |
-| `.env.example` | Placeholder env template (no real values) |
+| `setup-all.sh` | Jalanin semua di bawah berurutan |
+| `install-hermes.sh` | Hermes Agent + venv Python 3.14 |
+| `install-browser.sh` | Install/verifikasi Chromium + env |
+| `install-apk-tools.sh` | Toolchain Kotlin/Gradle/Android SDK |
+| `install-d2browser-skill.sh` | Skill d2browser + script + placeholder relay |
+| `d2browser.py` | Client relay (baca file relay rahasia di mesin) |
+| `d2browser-relay/SKILL.md` | Skill Hermes: perintah, aturan, diagnosis |
+| `run-hermes.sh` | Supervisor + endpoint `:8080/health` |
+| `smoke-apk.sh` | Bukti build APK bertanda tangan |
+| `TOOLS-INSTABOX.md` | Catatan toolchain buat Hermes |
+| `.env.example` | Template env placeholder (nggak ada nilai asli) |
 
-## Security notes
+## Catatan keamanan
 
-- No real keys/tokens/relay addresses in this repo — placeholders only.
-- Keep `/data/.hermes/.env` and `/data/.hermes/d2browser-relay.txt`
-  chmod 600 and off GitHub.
-- A Hermes gateway with terminal tools is remote code execution for anyone
-  allowed to talk to it. Allowlist only yourself.
+- Nggak ada key/token/alamat relay asli di repo ini — cuma placeholder.
+- Jaga `/data/.hermes/.env` dan `/data/.hermes/d2browser-relay.txt`
+  tetap chmod 600 dan jangan masuk GitHub.
+- Gateway Hermes dengan tool terminal itu sama saja remote code execution
+  buat siapa pun yang diizinkan ngobrol dengannya. Allowlist cuma diri lu.
