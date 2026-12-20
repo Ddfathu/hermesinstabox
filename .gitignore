@@ -1,0 +1,11 @@
+.env
+*.env
+!.env.example
+d2browser-relay.txt
+*.key
+*.keystore
+*secret*
+*token*
+setup.json
+__pycache__/
+*.pyc
