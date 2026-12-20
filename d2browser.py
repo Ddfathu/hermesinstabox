@@ -3,7 +3,7 @@
 Usage: d2browser.py "<perintah>" [timeout_detik]
 Perintah: info | open <url> | opennew <url> | text | taplist | tap <teks> |
   tapidx <n> | tapxy <x> <y> | inputlist | input <n> <nilai> | enter |
-  back | reload | switch <n> | dialog | dialog ok [nilai] | dialog cancel | dialog clear
+  back | forward | reload | switch <n> | tabs | closetab <n> | scroll [down|up|top|bottom|px] | screenshot [quality] | dialog | dialog ok [nilai] | dialog cancel | dialog clear
 Alamat relay dibaca dari /data/.hermes/d2browser-relay.txt (chmod 600, rahasia:
 jangan dicetak/ditulis ke file publik).
 
@@ -78,6 +78,20 @@ def main():
     while True:
         status, out = attempt(cmdline, deadline)
         if status == "ok":
+            if cmdline.startswith("screenshot"):
+                # Balasan screenshot = base64 JPEG chunked; simpan jadi file
+                # supaya bisa dilihat pakai vision tool, jangan cetak base64-nya.
+                import base64
+                try:
+                    payload = out.split("base64:",1)[1] if "base64:" in out else out
+                    data = base64.b64decode("".join(payload.split()))
+                    path = "/data/work/d2browser-shot.jpg"
+                    os.makedirs("/data/work", exist_ok=True)
+                    with open(path, "wb") as f: f.write(data)
+                    print(f"screenshot tersimpan: {path} ({len(data)} byte)")
+                    return 0
+                except Exception as e:
+                    print(f"[screenshot gagal decode: {e}]", file=sys.stderr)
             print(out); return 0
         if status == "noui":
             saw_noui = True

@@ -1,7 +1,7 @@
 ---
 name: d2browser-relay
 description: "Kendalikan d2browser di HP user (IP/perangkat asli user) lewat relay: buka URL, baca teks, tap, isi form, daftar/login tanpa kehilangan tab OTP."
-version: 1.1.1
+version: 1.2.0
 platforms: [linux]
 metadata:
   hermes:
@@ -31,6 +31,11 @@ Perintah lain: open <url> (MENGGANTI isi tab aktif), tapidx <n> (nomor dari
 taplist), tapxy <x> <y> (koordinat CSS px / pecahan 0-1), back, reload,
 dialog (lihat dialog JS terakhir), dialog ok [nilai] (jawab OK/prompt),
 dialog cancel (batalkan confirm/prompt), dialog clear (hapus catatan).
+Perintah tab/layar (d2browser v1.78+): `tabs` (indeks+judul+URL semua tab,
+pakai ini buat nyari tab OTP, jangan switch buta), `closetab <n>` (tutup tab n;
+JANGAN tutup tab OTP/daftar yang lagi jalan), `forward`, `scroll [down|up|top|bottom|px]`,
+`screenshot [quality]` (hasilnya disimpan script ke /data/work/d2browser-shot.jpg,
+lihat pakai vision tool kalau teks tidak cukup, mis. CAPTCHA/layout).
 Sesudah tap/input/enter yang mungkin memicu alert/confirm situs, cek `dialog`
 atau baris DIALOG di `info`; alert otomatis OK saat Remote ON, confirm/prompt
 menunggu jawaban dialog ok/cancel. Jangan biarkan dialog menggantung.
