@@ -17,7 +17,9 @@ Dijalankan run-hermes.sh tiap start (sebelum gateway). Idempotent:
   provider-models.json; custom-provider.py sync (dijalankan di akhir script
   ini) yang menulisnya ke config, jadi pilihan user awet antar restart.
   Nilai 128k di script ini cuma default kalau store belum ada/sync gagal.
-- Plugin provider-menu disync dari /data/home/provider-menu dan di-enable.
+- Plugin provider-menu disync dari folder sumber (SRC_HOME) dan di-enable.
+- Plugin conv-memory (memori percakapan persisten) disync + memory.provider
+  diset ke conv-memory; menu bot /memori buat list/cari/hapus/batas MB.
 - Menu Telegram: command provider-menu diprioritaskan di setMyCommands
   (platforms.telegram.extra.command_menu, cap 70) biar muncul di daftar
   menu bot, bukan cuma bisa diketik manual.
@@ -40,7 +42,15 @@ except ImportError:
     print("ruamel.yaml tidak ada, lewati ensure-provider-aliases", file=sys.stderr)
     sys.exit(0)
 
-HERMES_HOME = pathlib.Path(os.environ.get("HERMES_HOME", "/data/.hermes"))
+HERMES_HOME = pathlib.Path(os.environ.get(
+    "HERMES_HOME",
+    "/data/.hermes" if pathlib.Path("/data/.hermes").is_dir()
+    else str(pathlib.Path.home() / ".hermes")))
+# Folder sumber template di mesin: InstaBox /data/home, VPS ~/hermes-home.
+SRC_HOME = pathlib.Path(os.environ.get(
+    "PROVIDER_MENU_HOME",
+    "/data/home" if pathlib.Path("/data/home/provider-menu").is_dir()
+    else str(pathlib.Path.home() / "hermes-home")))
 CFG_PATH = HERMES_HOME / "config.yaml"
 ENV_PATH = HERMES_HOME / ".env"
 
@@ -154,7 +164,7 @@ def main():
     # /providers /presets /addprovider = plugin provider-menu; quick command
     # lama nama itu akan shadow plugin, jadi dibuang.
     for _shadow in ("providers", "presets", "addprovider", "models",
-                    "addmodel", "fallback", "contextlen"):
+                    "addmodel", "fallback", "contextlen", "memori"):
         quick.pop(_shadow, None)
     quick["resetprovider"] = {
         "type": "alias",
@@ -182,7 +192,7 @@ def main():
         "max_commands": 70,
         "priority_mode": "prepend",
         "priority": ["addprovider", "providers", "presets", "models",
-                     "addmodel", "fallback", "contextlen",
+                     "addmodel", "fallback", "contextlen", "memori",
                      "gemini", "lb", "resetprovider"],
     }
 
@@ -199,15 +209,27 @@ def main():
         enabled.append("provider-menu")
     try:
         import shutil
-        _src = pathlib.Path("/data/home/provider-menu")
-        if _src.is_dir():
-            _dst = HERMES_HOME / "plugins" / "provider-menu"
-            _dst.mkdir(parents=True, exist_ok=True)
-            for _f in ("__init__.py", "plugin.yaml"):
-                if (_src / _f).exists():
-                    shutil.copyfile(_src / _f, _dst / _f)
+        for _plugin, _files in (("provider-menu", ("__init__.py", "plugin.yaml")),
+                                ("conv-memory", ("__init__.py", "plugin.yaml",
+                                                 "store.py"))):
+            _src = SRC_HOME / _plugin
+            if _src.is_dir():
+                _dst = HERMES_HOME / "plugins" / _plugin
+                _dst.mkdir(parents=True, exist_ok=True)
+                for _f in _files:
+                    if (_src / _f).exists():
+                        shutil.copyfile(_src / _f, _dst / _f)
     except Exception as e:
-        print(f"provider-menu sync lewati: {e}", file=sys.stderr)
+        print(f"plugin sync lewati: {e}", file=sys.stderr)
+
+    # Memori percakapan persisten: memory.provider = conv-memory.
+    # Built-in memory (MEMORY.md) tetap jalan; ini provider eksternalnya.
+    memory_cfg = cfg.get("memory")
+    if not isinstance(memory_cfg, dict):
+        memory_cfg = {}
+        cfg["memory"] = memory_cfg
+    memory_cfg["provider"] = "conv-memory"
+    memory_cfg.setdefault("memory_enabled", True)
 
     tmp = CFG_PATH.with_suffix(".yaml.tmp-ensure")
     with tmp.open("w") as fh:
@@ -240,7 +262,7 @@ def main():
     # ulang biar awet restart; default tetap gemini-lb di atas.
     try:
         import subprocess
-        subprocess.run([sys.executable, "/data/home/custom-provider.py", "sync"],
+        subprocess.run([sys.executable, str(SRC_HOME / "custom-provider.py"), "sync"],
                        check=False, timeout=30)
     except Exception as e:
         print(f"custom-provider sync lewati: {e}", file=sys.stderr)

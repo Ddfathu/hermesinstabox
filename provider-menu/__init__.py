@@ -12,6 +12,9 @@ Command ditangani gateway (plugin slash command), BUKAN LLM:
   tambah/naik/turun/hapus/kosongkan), disync ke fallback_providers Hermes
 - /contextlen  : ubah context length (preset 32k/64k/128k/256k/custom),
   persisten antar restart; sesudah ubah kirim /new
+- /memori      : memori percakapan persisten (list/cari/hapus entri,
+  atur batas ukuran file MB); ringkasan sesi otomatis tersimpan dan
+  di-recall kata kunci di sesi baru oleh plugin conv-memory
 
 Mekanisme: tombol lewat ctx.ask_choice (clarify card Telegram), input teks
 bebas lewat clarify open-ended (pesan berikutnya = jawaban, di-intercept
@@ -54,6 +57,23 @@ def _cp():
 
 def _home() -> pathlib.Path:
     return pathlib.Path(os.environ.get("HERMES_HOME", "/data/.hermes"))
+
+
+def _mem_store():
+    """Modul store conv-memory (plugin memory provider), dimuat segar."""
+    candidates = [
+        _home() / "plugins" / "conv-memory" / "store.py",
+        pathlib.Path(os.environ.get("CONV_MEMORY_STORE", "")),
+        pathlib.Path("/data/home/conv-memory/store.py"),
+        pathlib.Path.home() / "hermes-home" / "conv-memory" / "store.py",
+    ]
+    for path in candidates:
+        if str(path) and path.exists():
+            spec = importlib.util.spec_from_file_location("conv_memory_menu", path)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+    raise ImportError("conv-memory store.py tidak ketemu")
 
 
 # ---------------------------------------------------------------- wizard IO
@@ -514,6 +534,100 @@ def _context_menu(ctx, source, session_key):
             f"{value:,}.")
 
 
+# ---------------------------------------------------------------- memori menu
+
+def _mem_preview(entry):
+    when = time.strftime("%d/%m %H:%M", time.localtime(entry.get("ts", 0)))
+    text = entry["text"].replace("\n", " ")[:90]
+    return f"{when} [{entry.get('kind', 'turn')}] {text}"
+
+
+def _memori_menu(ctx, source, session_key):
+    while True:
+        try:
+            store = _mem_store()
+        except Exception as e:
+            return f"❌ Memori percakapan belum terpasang: {e}"
+        stats = store.stats()
+        lines = [
+            "🧠 Memori percakapan persisten",
+            f"Entri: {stats['entries']} | Ukuran: {stats['size_mb']:g} MB "
+            f"dari batas {stats['limit_mb']:g} MB",
+            "Ringkasan tiap percakapan otomatis tersimpan; di sesi baru "
+            "Hermes ingat lagi lewat kata kunci. Lewat batas, yang tertua "
+            "dibuang otomatis.",
+        ]
+        entries = store.list_entries(8)
+        choices = [(f"e:{e['id']}", f"🗑 {_mem_preview(e)}") for e in entries]
+        choices += [("cari", "🔎 Cari kata kunci"), ("batas", "📦 Atur batas MB"),
+                    ("hapus_semua", "🧹 Hapus semua memori"), ("tutup", "Tutup")]
+        pick = _ask_choice(ctx, "\n".join(lines), choices)
+        if pick is None or pick == "tutup":
+            return "Menu memori ditutup."
+        if pick == "cari":
+            query = _ask_text(ctx, source, session_key,
+                              "Kata kunci yang dicari di memori lama?")
+            if query is None:
+                continue
+            hits = store.search(query, limit=8)
+            if not hits:
+                ctx.post_message(f"Tidak ada memori cocok kata kunci '{query}'.")
+            else:
+                ctx.post_message(
+                    f"🔎 {len(hits)} memori cocok '{query}':\n" + "\n".join(
+                        f"- {_mem_preview(h)}\n  {h['text'][:300]}" for h in hits))
+            continue
+        if pick == "batas":
+            result = _memori_limit_menu(ctx, source, session_key, store)
+            if result is not None:
+                return result
+            continue
+        if pick == "hapus_semua":
+            confirm = _ask_choice(
+                ctx, f"Hapus SEMUA {stats['entries']} entri memori permanen?",
+                [("ya", "Ya, hapus semua"), ("tidak", "Tidak")])
+            if confirm == "ya":
+                return f"🧹 {store.clear_all()} entri memori dihapus."
+            continue
+        if pick.startswith("e:"):
+            entry_id = pick[2:]
+            entry = next((e for e in store.list_entries(200)
+                          if e["id"] == entry_id), None)
+            if entry is None:
+                continue
+            confirm = _ask_choice(
+                ctx, f"Hapus entri ini?\n{_mem_preview(entry)}\n{entry['text'][:400]}",
+                [("ya", "Ya, hapus"), ("tidak", "Tidak")])
+            if confirm == "ya" and store.delete_entry(entry_id):
+                ctx.post_message("🗑 Entri memori dihapus.")
+            continue
+
+
+def _memori_limit_menu(ctx, source, session_key, store):
+    current = store.limit_mb()
+    pick = _ask_choice(
+        ctx,
+        f"📦 Batas penyimpanan memori sekarang: {current:g} MB.\n"
+        "Lewat batas, entri tertua dibuang otomatis.",
+        [("1", "1 MB"), ("5", "5 MB"), ("10", "10 MB"), ("25", "25 MB"),
+         ("50", "50 MB"), ("custom", "✏️ Custom"), ("batal", "Batal")])
+    if pick is None or pick == "batal":
+        return None
+    if pick == "custom":
+        value = _ask_text(ctx, source, session_key,
+                          "Batas berapa? Contoh: 10, 10mb, 512kb, 1gb")
+        if value is None:
+            return None
+        pick = value
+    try:
+        value = store.set_limit_mb(pick)
+    except ValueError as e:
+        return f"❌ {e}"
+    stats = store.stats()
+    return (f"✅ Batas memori jadi {value:g} MB. Sekarang terpakai "
+            f"{stats['size_mb']:g} MB, {stats['entries']} entri.")
+
+
 # ---------------------------------------------------------------- commands
 
 def register(ctx):
@@ -591,4 +705,10 @@ def register(ctx):
                          description="Ubah context length (32k/64k/128k/256k/custom)")
     ctx.register_command("presets", handler=cmd_presets,
                          description="Preset provider universal (Groq/OpenRouter/DeepSeek/Cloudflare/xAI)")
+
+    def cmd_memori(raw_args, source=None, session_key="", **_kw):
+        return _memori_menu(ctx, source, session_key)
+
+    ctx.register_command("memori", handler=cmd_memori,
+                         description="Memori percakapan: list/cari/hapus, atur batas MB")
     ctx.register_hook("pre_gateway_dispatch", _pre_gateway_dispatch)

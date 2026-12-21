@@ -221,7 +221,8 @@ alamat relay-nya.
 | `run-hermes.sh` | Supervisor + endpoint `:8080/health` |
 | `ensure-provider-aliases.py` | Fitur pindah provider + cap konteks 128k tiap start |
 | `custom-provider.py` | Store/sync custom provider (dipakai plugin menu) |
-| `provider-menu/` | Plugin menu bot: `/addprovider`, `/providers`, `/presets`, `/models`, `/addmodel`, `/fallback`, `/contextlen` |
+| `provider-menu/` | Plugin menu bot: `/addprovider`, `/providers`, `/presets`, `/models`, `/addmodel`, `/fallback`, `/contextlen`, `/memori` |
+| `conv-memory/` | Plugin memori percakapan persisten: ringkasan sesi otomatis tersimpan file, recall kata kunci di sesi baru, batas MB + list/hapus dari menu `/memori` |
 | `provider-switch-SKILL.md` | Skill pindah provider buat Hermes |
 | `smoke-apk.sh` | Bukti build APK bertanda tangan |
 | `TOOLS-INSTABOX.md` | Catatan toolchain buat Hermes |

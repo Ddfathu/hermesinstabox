@@ -1,0 +1,4 @@
+name: conv-memory
+version: 1.0.0
+description: "Memori percakapan persisten: ringkasan sesi otomatis tersimpan file (batas MB dari menu /memori), recall kata kunci di sesi baru."
+author: "Pepper"

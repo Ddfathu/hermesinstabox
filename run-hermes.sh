@@ -23,18 +23,34 @@ HTTPServer(('0.0.0.0',8080),H).serve_forever()
 PY
 fi
 
-# Cap konteks wajib: tanpa context_length sesi membengkak tanpa
+# Fitur pindah provider + cap konteks 128k wajib, dipasang ulang tiap
+# start: default gemini-lb, alias /model gemini|lb|default, quick command
+# /gemini /lb /resetprovider. Tanpa context_length sesi membengkak tanpa
 # compression sampai request raksasa kena 429 beruntun.
+if [ -f /data/home/ensure-provider-aliases.py ]; then
+  /data/hermes-venv/bin/python /data/home/ensure-provider-aliases.py || true
+fi
 python3 - <<'PY' || true
-import pathlib, re
+import json, pathlib, re
+# Hormati pilihan /contextlen user (provider-models.json); 128k cuma
+# default kalau store belum ada/rusak. Dulu nilai ini dipaksa 128000
+# tiap start, jadi pilihan 64k user balik sendiri habis cooldown.
+ctx = 128000
+try:
+    _v = int(json.loads(pathlib.Path(
+        '/data/.hermes/provider-models.json').read_text())['context_length'])
+    if 4096 <= _v <= 2000000:
+        ctx = _v
+except Exception:
+    pass
 cfg = pathlib.Path('/data/.hermes/config.yaml')
 if cfg.exists():
     t = cfg.read_text()
     if re.search(r'^\s*context_length:', t, re.M):
-        t = re.sub(r'^(\s*context_length:).*', r'\g<1> 128000', t, count=1, flags=re.M)
+        t = re.sub(r'^(\s*context_length:).*', rf'\g<1> {ctx}', t, count=1, flags=re.M)
     else:
         t = re.sub(r'^(model:\n(?:[ \t]+.*\n)*?)(?=\S)',
-                   lambda m: m.group(1).rstrip('\n') + '\n  context_length: 128000\n',
+                   lambda m: m.group(1).rstrip('\n') + f'\n  context_length: {ctx}\n',
                    t, count=1, flags=re.M)
     cfg.write_text(t)
 PY
