@@ -92,9 +92,16 @@ key Gemini opsional, token bot Telegram opsional + ID user yang diizinkan.
 Arahkan config Hermes ke provider/model lu dan set path browser-nya, contoh:
 
 ```yaml
+model:
+  context_length: 128000
 browser:
   executable_path: /usr/bin/chromium
 ```
+
+`context_length: 128000` itu wajib: tanpa cap ini sesi Hermes
+membengkak tanpa pernah di-compress, sampai request-nya raksasa dan
+kena 429 beruntun dari provider. `run-hermes.sh` memasangnya otomatis
+tiap start.
 
 ### Relay d2browser (opsional)
 

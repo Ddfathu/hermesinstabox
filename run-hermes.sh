@@ -23,6 +23,22 @@ HTTPServer(('0.0.0.0',8080),H).serve_forever()
 PY
 fi
 
+# Cap konteks wajib: tanpa context_length sesi membengkak tanpa
+# compression sampai request raksasa kena 429 beruntun.
+python3 - <<'PY' || true
+import pathlib, re
+cfg = pathlib.Path('/data/.hermes/config.yaml')
+if cfg.exists():
+    t = cfg.read_text()
+    if re.search(r'^\s*context_length:', t, re.M):
+        t = re.sub(r'^(\s*context_length:).*', r'\g<1> 128000', t, count=1, flags=re.M)
+    else:
+        t = re.sub(r'^(model:\n(?:[ \t]+.*\n)*?)(?=\S)',
+                   lambda m: m.group(1).rstrip('\n') + '\n  context_length: 128000\n',
+                   t, count=1, flags=re.M)
+    cfg.write_text(t)
+PY
+
 while true; do
   echo "[$(date -Is)] starting hermes gateway"
   hermes gateway run
