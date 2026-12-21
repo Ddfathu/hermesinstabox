@@ -1,0 +1,6 @@
+name: provider-menu
+version: 1.1.0
+description: "Menu bot langsung: /addprovider wizard, /providers, /presets, /models + /addmodel (banyak model per provider), /fallback chain, /context length. Ditangani gateway, bukan LLM."
+author: "Pepper"
+provides_hooks:
+  - pre_gateway_dispatch

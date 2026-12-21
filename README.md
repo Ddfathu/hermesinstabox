@@ -103,6 +103,26 @@ membengkak tanpa pernah di-compress, sampai request-nya raksasa dan
 kena 429 beruntun dari provider. `run-hermes.sh` memasangnya otomatis
 tiap start.
 
+### Pindah provider dari bot
+
+`ensure-provider-aliases.py` (dijalankan `run-hermes.sh` tiap start)
+memasang fitur ganti otak langsung dari Telegram:
+
+- `/model gemini` atau `/gemini` — gemini-lb (default)
+- `/model lb` atau `/lb` — uni-lb (URL dari `.env` `UNI_LB_URL`)
+- `/model default` atau `/resetprovider` — reset balik ke gemini-lb
+
+URL kedua LB dibaca dari `/data/.hermes/.env` (`GEMINI_LB_URL` dan
+`UNI_LB_URL`) — template repo ini cuma bawa placeholder `example.com`,
+jadi isi URL load-balancer punya lu sendiri di `.env` sebelum jalanin.
+Sesudah pindah kirim `/new`. Script-nya idempotent: default dipaksa
+gemini-lb model `gemini-3.5-flash-lite` cap 128k, provider `gemini_lb` +
+`uni_lb` terdaftar, alias + quick command dipasang ulang, entry provider
+lama yang salah endpoint dibuang. Key kedua LB dibaca dari `.env`
+(`GEMINI_LB_CLIENT_KEY`, lewat `key_env`) — jangan tempel key dari chat.
+Dokumentasi buat Hermes-nya ada di `provider-switch-SKILL.md` (pasang ke
+`~/.hermes/skills/productivity/provider-switch/SKILL.md`).
+
 ### Relay d2browser (opsional)
 
 Alamat relay itu ibarat password buat browser HP lu.
@@ -199,6 +219,10 @@ alamat relay-nya.
 | `d2browser.py` | Client relay (baca file relay rahasia di mesin) |
 | `d2browser-relay/SKILL.md` | Skill Hermes: perintah, aturan, diagnosis |
 | `run-hermes.sh` | Supervisor + endpoint `:8080/health` |
+| `ensure-provider-aliases.py` | Fitur pindah provider + cap konteks 128k tiap start |
+| `custom-provider.py` | Store/sync custom provider (dipakai plugin menu) |
+| `provider-menu/` | Plugin menu bot: `/addprovider`, `/providers`, `/presets`, `/models`, `/addmodel`, `/fallback`, `/contextlen` |
+| `provider-switch-SKILL.md` | Skill pindah provider buat Hermes |
 | `smoke-apk.sh` | Bukti build APK bertanda tangan |
 | `TOOLS-INSTABOX.md` | Catatan toolchain buat Hermes |
 | `.env.example` | Template env placeholder (nggak ada nilai asli) |
